@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CEFR A2 English Practice and Evaluation Studio by Abraham Jacob Rivera Moreno| Writing & Speaking</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .recording-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      background-color: #ef4444;
+      animation: pulse-ring 1.5s infinite;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-indigo-700 text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider bg-indigo-500/50 px-2.5 py-0.5 rounded-full">CEFR Level A2</span>
+        <h1 class="text-xl font-bold mt-1">English Practice & AI Feedback Studio</h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="studentBadge" class="hidden text-right text-xs bg-indigo-800/80 px-3 py-2 rounded-lg border border-indigo-500/40">
+          <p id="badgeName" class="font-semibold text-white"></p>
+          <p id="badgeGroup" class="text-indigo-200"></p>
+        </div>
+
+        <button id="toggleAdminBtn" onclick="openTeacherLogin()" type="button"
+          class="text-xs font-medium bg-indigo-900/70 hover:bg-indigo-950 text-indigo-100 px-3 py-2 rounded-lg border border-indigo-400/30 transition cursor-pointer">
+          🔒 Teacher Dashboard
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8">
+
+    <!-- =================================================================== -->
+    <!-- TEACHER LOGIN MODAL                                                 -->
+    <!-- =================================================================== -->
+    <div id="teacherLoginModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-slate-900">Teacher Access</h3>
+          <button onclick="closeTeacherLogin()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">✕</button>
+        </div>
+        <p class="text-xs text-slate-500">Enter your instructor PIN to view student submissions, filter by group, and export grades to CSV/Excel.</p>
+        <input type="password" id="teacherPinInput" placeholder="Enter PIN"
+          class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+        <p id="pinErrorMsg" class="hidden text-xs text-red-600 font-medium">Incorrect PIN. Please try again.</p>
+        <button onclick="verifyTeacherPin()" type="button"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer">
+          Access Dashboard
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SUBMISSION DETAIL MODAL (FOR TEACHER REVIEW)                        -->
+    <!-- =================================================================== -->
+    <div id="detailModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+        <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+          <div>
+            <span id="modalSkillBadge" class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700"></span>
+            <h3 id="modalStudentName" class="font-bold text-lg text-slate-900 mt-1"></h3>
+            <p id="modalStudentMeta" class="text-xs text-slate-500"></p>
+          </div>
+          <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2 text-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><span class="block text-[10px] text-slate-500">Total</span><strong id="mTotal" class="text-sm text-indigo-700"></strong></div>
+          <div><span class="block text-[10px] text-slate-500">Task</span><strong id="mTask" class="text-sm"></strong></div>
+          <div><span class="block text-[10px] text-slate-500">Grammar</span><strong id="mGrammar" class="text-sm"></strong></div>
+          <div><span class="block text-[10px] text-slate-500">Vocab</span><strong id="mVocab" class="text-sm"></strong></div>
+          <div><span class="block text-[10px] text-slate-500">Coh/Flu</span><strong id="mFourth" class="text-sm"></strong></div>
+        </div>
+
+        <div>
+          <p class="text-xs font-bold uppercase text-slate-500 mb-1">Prompt Assigned</p>
+          <p id="mPrompt" class="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200"></p>
+        </div>
+
+        <div>
+          <p class="text-xs font-bold uppercase text-slate-500 mb-1">Student Response / Transcript</p>
+          <p id="mSubmission" class="text-sm text-slate-800 bg-indigo-50/40 p-3.5 rounded-lg border border-indigo-100 whitespace-pre-line"></p>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
+            <strong class="text-emerald-900 block mb-0.5">Strengths:</strong>
+            <span id="mStrengths" class="text-emerald-800"></span>
+          </div>
+          <div class="bg-amber-50 p-3 rounded-lg border border-amber-200">
+            <strong class="text-amber-900 block mb-0.5">Areas to Improve:</strong>
+            <ul id="mImprovements" class="list-disc list-inside text-amber-900 space-y-1"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TEACHER DASHBOARD SECTION                                           -->
+    <!-- =================================================================== -->
+    <section id="teacherDashboardSection" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Teacher Assessment Dashboard</h2>
+            <p class="text-sm text-slate-500">Monitor CEFR A2 Writing & Speaking submissions across online groups.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="fetchDashboardData()" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              🔄 Refresh Data
+            </button>
+            <button onclick="exportToCSV()" type="button"
+              class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">
+              📥 Export Excel / CSV
+            </button>
+            <button onclick="exitTeacherDashboard()" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer">
+              ← Back to Student View
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters & KPI Summary -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Filter by Group</label>
+            <select id="filterGroup" onchange="applyDashboardFilters()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="ALL">All Groups</option>
+              <option value="N3 LMV de 19hrs">N3 LMV de 19hrs</option>
+              <option value="N3 LMV 20hrs">N3 LMV 20hrs</option>
+              <option value="N3 MJ 18:30hrs">N3 MJ 18:30hrs</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Filter by Skill</label>
+            <select id="filterSkill" onchange="applyDashboardFilters()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="ALL">Writing & Speaking</option>
+              <option value="writing">Writing Only</option>
+              <option value="speaking">Speaking Only</option>
+            </select>
+          </div>
+
+          <div class="bg-indigo-50 rounded-xl p-3 border border-indigo-100 flex flex-col justify-center">
+            <span class="text-xs text-indigo-600 font-medium">Total Submissions</span>
+            <span id="kpiCount" class="text-2xl font-bold text-indigo-950">0</span>
+          </div>
+
+          <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100 flex flex-col justify-center">
+            <span class="text-xs text-emerald-700 font-medium">Group Average Score</span>
+            <span id="kpiAverage" class="text-2xl font-bold text-emerald-950">0%</span>
+          </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Student</th>
+                <th class="py-3 px-4">Group</th>
+                <th class="py-3 px-4">Skill / Task</th>
+                <th class="py-3 px-4">CEFR</th>
+                <th class="py-3 px-4">Score</th>
+                <th class="py-3 px-4 text-right">Details</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardTableBody" class="divide-y divide-slate-200 bg-white">
+              <tr>
+                <td colspan="7" class="py-8 text-center text-slate-400 text-sm">Click "Refresh Data" to load student records.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- STEP 1: STUDENT REGISTRATION                                        -->
+    <!-- =================================================================== -->
+    <section id="registrationSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-xl mx-auto">
+      <h2 class="text-2xl font-bold text-slate-900 mb-1">Student Registration</h2>
+      <p class="text-sm text-slate-500 mb-6">Please enter your institutional details to begin your A2 Writing & Speaking practice.</p>
+
+      <form id="registrationForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">First Name(s) *</label>
+            <input type="text" id="firstName" required placeholder="e.g., María Fernanda"
+              class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Last Name(s) *</label>
+            <input type="text" id="lastName" required placeholder="e.g., López Hernández"
+              class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Institutional Email *</label>
+          <input type="email" id="email" required placeholder="student@institution.edu.mx"
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Select Your Group *</label>
+          <select id="studentGroup" required
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+            <option value="" disabled selected>-- Choose your online group --</option>
+            <option value="N3 LMV de 19hrs">a) N3 LMV de 19hrs</option>
+            <option value="N3 LMV 20hrs">b) N3 LMV 20hrs</option>
+            <option value="N3 MJ 18:30hrs">c) N3 MJ 18:30hrs</option>
+          </select>
+        </div>
+
+        <button type="submit"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl shadow-sm transition cursor-pointer mt-2">
+          Continue to Practice Sections →
+        </button>
+      </form>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- STEP 2: SKILL HUB & PRACTICE AREA                                   -->
+    <!-- =================================================================== -->
+    <section id="practiceSection" class="hidden max-w-4xl mx-auto space-y-6">
+
+      <!-- Mode Selector Tabs -->
+      <div class="grid grid-cols-2 gap-3 bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
+        <button id="tabWriting" onclick="switchSkill('writing')"
+          class="py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-indigo-600 text-white shadow-sm">
+          <span>✍️</span> Writing Section (A2)
+        </button>
+        <button id="tabSpeaking" onclick="switchSkill('speaking')"
+          class="py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-600 hover:bg-slate-100">
+          <span>🎙️</span> Speaking Section (A2)
+        </button>
+      </div>
+
+      <!-- Prompt Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span id="promptBadge" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-100 text-indigo-700">
+            Writing Task #1
+          </span>
+          <button onclick="loadRandomPrompt()" type="button"
+            class="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
+            🔄 Get Another Random Prompt
+          </button>
+        </div>
+        <h3 id="promptTitle" class="text-lg font-bold text-slate-900 mb-2"></h3>
+        <p id="promptInstructions" class="text-slate-700 text-sm leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200/80"></p>
+        <p id="promptChecklist" class="text-xs text-slate-500 mt-3"></p>
+      </div>
+
+      <!-- WRITING WORKSPACE -->
+      <div id="writingWorkspace" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <label for="writingInput" class="font-semibold text-sm text-slate-800">Your Written Response (Target: 60–90 words)</label>
+          <span id="wordCounter" class="text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-600">0 words</span>
+        </div>
+        <textarea id="writingInput" rows="7" placeholder="Write your answer in English here. Remember to use connectors like 'and', 'but', 'because', and 'so'..."
+          class="w-full rounded-xl border border-slate-300 p-4 text-sm leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
+
+        <button id="submitWritingBtn" onclick="submitEvaluation()" type="button"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-semibold py-3.5 rounded-xl shadow-sm transition cursor-pointer">
+          Submit Writing for AI Evaluation
+        </button>
+      </div>
+
+      <!-- SPEAKING WORKSPACE -->
+      <div id="speakingWorkspace" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+        <div class="text-center space-y-2">
+          <p class="font-semibold text-sm text-slate-800">Record Your Voice Answer (Maximum 90 Seconds)</p>
+          <p class="text-xs text-slate-500">Speak clearly at a natural pace. You can listen to your recording before submitting.</p>
+        </div>
+
+        <div class="flex flex-col items-center justify-center py-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-4">
+          <div id="timerDisplay" class="text-3xl font-mono font-bold text-slate-800">00:00 <span class="text-sm font-normal text-slate-400">/ 01:30</span></div>
+
+          <div class="flex items-center gap-4">
+            <button id="recordBtn" onclick="toggleRecording()" type="button"
+              class="relative bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-full shadow-md flex items-center gap-2 transition cursor-pointer">
+              <span id="recordIcon">●</span> <span id="recordBtnText">Start Recording</span>
+            </button>
+          </div>
+
+          <div id="audioPreviewBox" class="hidden w-full max-w-md px-4 pt-2 space-y-2 text-center">
+            <audio id="audioPlayback" controls class="w-full h-10"></audio>
+            <p class="text-xs text-emerald-700 font-medium">✓ Recording ready! Listen to check your audio or record again.</p>
+          </div>
+        </div>
+
+        <button id="submitSpeakingBtn" onclick="submitEvaluation()" disabled type="button"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold py-3.5 rounded-xl shadow-sm transition cursor-pointer">
+          Submit Speaking Audio for AI Evaluation
+        </button>
+      </div>
+
+      <!-- LOADING SPINNER -->
+      <div id="loadingBox" class="hidden bg-white rounded-2xl shadow-sm border border-indigo-100 p-8 text-center space-y-3">
+        <div class="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p class="font-semibold text-indigo-900">Your CEFR A2 AI Assessor is reviewing your work...</p>
+        <p class="text-xs text-slate-500">Checking task completion, grammar, vocabulary, and saving your feedback.</p>
+      </div>
+
+      <!-- EVALUATION FEEDBACK REPORT -->
+      <div id="feedbackCard" class="hidden bg-white rounded-2xl shadow-md border border-indigo-200 overflow-hidden">
+        <div class="bg-indigo-700 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-lg">CEFR A2 Evaluation Report</h3>
+            <p id="saveStatusText" class="text-xs text-indigo-200">Saving result to database...</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="bg-white/15 px-3 py-1.5 rounded-lg text-center">
+              <span class="block text-[10px] uppercase tracking-wider text-indigo-200">Estimated Band</span>
+              <span id="resBand" class="font-bold text-base">A2</span>
+            </div>
+            <div class="bg-emerald-500 text-white px-3.5 py-1.5 rounded-lg text-center">
+              <span class="block text-[10px] uppercase tracking-wider">Score</span>
+              <span id="resScore" class="font-bold text-base">0/100</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 space-y-6">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="text-xs text-slate-500">Task Completion</p>
+              <p id="critTask" class="font-bold text-lg text-slate-800">0/25</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="text-xs text-slate-500">A2 Grammar</p>
+              <p id="critGrammar" class="font-bold text-lg text-slate-800">0/25</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="text-xs text-slate-500">A2 Vocabulary</p>
+              <p id="critVocab" class="font-bold text-lg text-slate-800">0/25</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p id="critFourthLabel" class="text-xs text-slate-500">Coherence</p>
+              <p id="critFourth" class="font-bold text-lg text-slate-800">0/25</p>
+            </div>
+          </div>
+
+          <div>
+            <h4 id="transcriptLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Suggested A2+ Model Version</h4>
+            <p id="resTranscript" class="text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200 italic"></p>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4">
+              <h4 class="font-bold text-sm text-emerald-900 mb-1">🌟 What You Did Well (Strengths)</h4>
+              <p id="resStrengths" class="text-sm text-emerald-800 leading-relaxed"></p>
+            </div>
+
+            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4">
+              <h4 class="font-bold text-sm text-amber-900 mb-2">🛠️ Key Areas to Improve</h4>
+              <ul id="resImprovements" class="list-disc list-inside space-y-1.5 text-sm text-amber-900"></ul>
+            </div>
+
+            <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-4">
+              <h4 class="font-bold text-sm text-indigo-900 mb-1">🚀 Next Step for Practice</h4>
+              <p id="resNextStep" class="text-sm text-indigo-800"></p>
+            </div>
+          </div>
+
+          <button onclick="resetForNewTask()" type="button"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition cursor-pointer">
+            Try Another Activity →
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Firebase SDK + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIGURATION (PRE-FILLED WITH YOUR CREDENTIALS)
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbww-pd99n8-em_hMza_-xg5xonKJFKvwTeo19X8P-McaXjfAHVwACW7_ZQI50hTzQ3X/exec";
+    const TEACHER_PIN = "TEACHER2026";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCtL_9o23RNpJ5CeJqOpjK3ZF7t5MpBsUg",
+      authDomain: "evaluaciones-ingles-a2.firebaseapp.com",
+      projectId: "evaluaciones-ingles-a2",
+      storageBucket: "evaluaciones-ingles-a2.firebasestorage.app",
+      messagingSenderId: "163908736321",
+      appId: "1:163908736321:web:cfb6609d6edd86631b3dc0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // =========================================================================
+    // 2. CEFR A2 PROMPT BANK (15 WRITING + 15 SPEAKING)
+    // =========================================================================
+    const PROMPTS_DB = {
+      writing: [
+        { id: "W01", title: "My Typical Weekday", instructions: "Write a short message (60–90 words) to a new online friend describing your typical weekday. Mention what time you wake up, what you do in the morning and afternoon, and what you usually do in the evening.", tip: "Use Present Simple, time prepositions (at, in, on), and connectors (and, then, after that)." },
+        { id: "W02", title: "Last Weekend's Activities", instructions: "Write an email (60–90 words) to your teacher about what you did last weekend. Include where you went, who you were with, and if you enjoyed it.", tip: "Use Past Simple verbs (regular and irregular) and 'because' to give reasons." },
+        { id: "W03", title: "My Favorite Place in My City", instructions: "Write a short blog post (60–90 words) describing your favorite place in your city or town. Explain where it is, what it looks like, and why you like going there.", tip: "Use 'There is / There are', basic adjectives, and 'because'." },
+        { id: "W04", title: "Plans for My Next Holiday", instructions: "Write a message (60–90 words) to a friend about your plans for your next vacation. Mention where you are going to go, how you are going to travel, and what activities you want to do.", tip: "Use 'going to' for future plans and 'want to / would like to'." },
+        { id: "W05", title: "Invitation to a Birthday Party", instructions: "Write an email invitation (60–90 words) to a classmate for your birthday party next Saturday. Include the time, the place, what food or drinks there will be, and ask them to confirm.", tip: "Use polite invitation phrases ('Would you like to...?') and clear details." },
+        { id: "W06", title: "Describing a Close Family Member", instructions: "Write a short paragraph (60–90 words) describing a person in your family. Describe their physical appearance, their personality, their job or studies, and what you like doing together.", tip: "Use 'have/has', 'is/are', and personality adjectives." },
+        { id: "W07", title: "My Favorite Meal & Cooking", instructions: "Write a short note (60–90 words) for an international food forum about your favorite dish. Explain what ingredients it has, when you usually eat it, and if you can cook it.", tip: "Use countable/uncountable food words and 'some / a lot of'." },
+        { id: "W08", title: "A Memorable Trip", instructions: "Write a short story (60–90 words) about a good or bad trip you took in the past. Say when it happened, what the weather was like, and what happened during the trip.", tip: "Use Past Simple ('was/were', 'went', 'saw') and sequential linkers ('first', 'then', 'finally')." },
+        { id: "W09", title: "Changing an Appointment", instructions: "Write a short message (60–90 words) to your friend Alex. Apologize because you cannot meet today at 5:00 PM, explain the reason, and suggest another day and time to meet.", tip: "Use 'I'm sorry, but...', 'because', and 'Let's meet on...'." },
+        { id: "W10", title: "My Dream Home", instructions: "Write a description (60–90 words) of your dream house or apartment. Describe how many rooms it has, what furniture is in your favorite room, and where it is located.", tip: "Use 'There is / There are', prepositions of place, and descriptive adjectives." },
+        { id: "W11", title: "Healthy Habits and Free Time", instructions: "Write a short paragraph (60–90 words) about your hobbies and healthy habits. Say what sports or activities you do, how often you do them, and what you should do more.", tip: "Use adverbs of frequency ('always', 'sometimes', 'never') and 'should'." },
+        { id: "W12", title: "Shopping for Clothes", instructions: "Write a short email (60–90 words) to a friend about something new you bought recently (clothes, phone, or shoes). Say where you bought it, how much it cost, and why you like it.", tip: "Use Past Simple ('bought', 'cost', 'paid') and comparatives if helpful." },
+        { id: "W13", title: "My Ideal Job", instructions: "Write a short profile (60–90 words) about your current job/studies or your ideal job in the future. Mention what responsibilities you have (or want) and why you are good at it.", tip: "Use 'have to', 'can', and 'good at + -ing'." },
+        { id: "W14", title: "Giving Directions to My House", instructions: "Write a message (60–90 words) to a friend explaining how to get from the main bus station or downtown to your house. Mention landmarks and simple directions.", tip: "Use imperatives ('Turn left', 'Go straight') and prepositions ('next to', 'across from')." },
+        { id: "W15", title: "Comparing Two Cities", instructions: "Write a short comparison (60–90 words) between your hometown and another city you know. Mention differences in size, weather, transport, and things to do.", tip: "Use comparative adjectives ('bigger than', 'more interesting than', 'better')." }
+      ],
+      speaking: [
+        { id: "S01", title: "Introduce Yourself & Your Studies", instructions: "Speak for 45 to 90 seconds. Introduce yourself: say your name, where you live, what you study or do for work, and two things you like doing in your free time.", tip: "Speak clearly and connect your ideas with 'and', 'also', and 'because'." },
+        { id: "S02", title: "My Daily Routine", instructions: "Speak for 45 to 90 seconds about your daily routine from Monday to Friday. Describe your morning, afternoon, and night activities.", tip: "Use Present Simple and time expressions ('at 7:00 AM', 'in the afternoon')." },
+        { id: "S03", title: "What I Did Yesterday", instructions: "Speak for 45 to 90 seconds about everything you did yesterday. Mention what you ate, where you went, and how you felt at the end of the day.", tip: "Focus on Past Simple verbs ('woke up', 'ate', 'studied', 'watched')." },
+        { id: "S04", title: "My Best Friend", instructions: "Speak for 45 to 90 seconds describing your best friend. Say how you met, what they look like, what their personality is like, and what you do together.", tip: "Use 'He/She is...', 'He/She has...', and 'We usually...'." },
+        { id: "S05", title: "Weekend Plans", instructions: "Speak for 45 to 90 seconds about your plans for this coming weekend. Explain what you are going to do on Saturday and Sunday, and who you are going to see.", tip: "Use 'I'm going to...' and 'Maybe I will...'." },
+        { id: "S06", title: "My Hometown or Neighborhood", instructions: "Speak for 45 to 90 seconds describing the neighborhood or city where you live. Mention places you can visit, transportation, and what you like or dislike about it.", tip: "Use 'There is / There are' and 'I like / I don't like'." },
+        { id: "S07", title: "My Favorite Movie or TV Series", instructions: "Speak for 45 to 90 seconds about a movie or TV series you really like. Say what kind of story it is, who the main characters are, and why you recommend it.", tip: "Use simple present to describe the plot and 'because' to explain your opinion." },
+        { id: "S08", title: "A Wonderful Holiday", instructions: "Speak for 45 to 90 seconds about the best vacation or trip you ever had. Say where you went, how long you stayed, what you saw, and what food you tried.", tip: "Use Past Simple and sequence words ('First', 'Then', 'Finally')." },
+        { id: "S09", title: "Food & Restaurants", instructions: "Speak for 45 to 90 seconds about your favorite food and your favorite restaurant. Describe what you usually order and how often you eat out.", tip: "Use frequency adverbs ('usually', 'once a week') and food vocabulary." },
+        { id: "S10", title: "Technology in My Life", instructions: "Speak for 45 to 90 seconds about how you use your smartphone or computer every day. Mention what apps you use for studying, entertainment, and talking to friends.", tip: "Use 'I use my phone to...' and 'every day'." },
+        { id: "S11", title: "Advice for a Tourist", instructions: "Speak for 45 to 90 seconds giving advice to a tourist visiting Mexico or your city for the first time. Say what places they should visit, what food they should try, and what clothes they should bring.", tip: "Use 'You should...' and 'You shouldn't...'." },
+        { id: "S12", title: "My Family", instructions: "Speak for 45 to 90 seconds about the people in your family. Say how many people are in your family, their ages or jobs, and what you like doing on family celebrations.", tip: "Keep your sentences clear and well-paced." },
+        { id: "S13", title: "Sports and Free Time", instructions: "Speak for 45 to 90 seconds about sports or hobbies you enjoy. Explain when you started doing them, how often you practice, and why they are fun.", tip: "Use 'I like + -ing' and 'I can / I'm good at'." },
+        { id: "S14", title: "Comparing Past and Present", instructions: "Speak for 45 to 90 seconds comparing your life when you were a child and your life now. Mention school, hobbies, and favorite foods.", tip: "Contrast 'When I was a child, I played...' with 'Now, I...'." },
+        { id: "S15", title: "Weather and Seasons", instructions: "Speak for 45 to 90 seconds about the weather in your city and your favorite season of the year. Explain what clothes you wear and what activities you do in that season.", tip: "Use weather adjectives ('sunny', 'rainy', 'warm', 'cold') and 'because'." }
+      ]
+    };
+
+    // =========================================================================
+    // 3. STATE & STUDENT WORKFLOW
+    // =========================================================================
+    let studentProfile = null;
+    let currentSkill = 'writing';
+    let currentPrompt = null;
+    let usedPrompts = { writing: [], speaking: [] };
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let audioBase64Data = null;
+    let audioMimeType = 'audio/webm';
+    let recordingInterval = null;
+    let secondsElapsed = 0;
+    const MAX_SECONDS = 90;
+
+    document.getElementById('registrationForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      studentProfile = {
+        firstName: document.getElementById('firstName').value.trim(),
+        lastName: document.getElementById('lastName').value.trim(),
+        email: document.getElementById('email').value.trim().toLowerCase(),
+        group: document.getElementById('studentGroup').value
+      };
+
+      document.getElementById('badgeName').textContent = `${studentProfile.firstName} ${studentProfile.lastName}`;
+      document.getElementById('badgeGroup').textContent = `${studentProfile.group} • ${studentProfile.email}`;
+      document.getElementById('studentBadge').classList.remove('hidden');
+
+      document.getElementById('registrationSection').classList.add('hidden');
+      document.getElementById('practiceSection').classList.remove('hidden');
+
+      switchSkill('writing');
+    });
+
+    window.switchSkill = function(skill) {
+      if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording();
+      currentSkill = skill;
+
+      const tabW = document.getElementById('tabWriting');
+      const tabS = document.getElementById('tabSpeaking');
+      const workW = document.getElementById('writingWorkspace');
+      const workS = document.getElementById('speakingWorkspace');
+
+      if (skill === 'writing') {
+        tabW.className = "py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-indigo-600 text-white shadow-sm";
+        tabS.className = "py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-600 hover:bg-slate-100";
+        workW.classList.remove('hidden');
+        workS.classList.add('hidden');
+      } else {
+        tabS.className = "py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-indigo-600 text-white shadow-sm";
+        tabW.className = "py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-600 hover:bg-slate-100";
+        workS.classList.remove('hidden');
+        workW.classList.add('hidden');
+      }
+
+      document.getElementById('feedbackCard').classList.add('hidden');
+      loadRandomPrompt();
+    };
+
+    window.loadRandomPrompt = function() {
+      const bank = PROMPTS_DB[currentSkill];
+      if (usedPrompts[currentSkill].length >= bank.length) usedPrompts[currentSkill] = [];
+      const available = bank.filter(p => !usedPrompts[currentSkill].includes(p.id));
+      const chosen = available[Math.floor(Math.random() * available.length)];
+      usedPrompts[currentSkill].push(chosen.id);
+      currentPrompt = chosen;
+
+      document.getElementById('promptBadge').textContent = `${currentSkill.toUpperCase()} • ${chosen.id}`;
+      document.getElementById('promptTitle').textContent = chosen.title;
+      document.getElementById('promptInstructions').textContent = chosen.instructions;
+      document.getElementById('promptChecklist').textContent = `💡 A2 Tip: ${chosen.tip}`;
+
+      document.getElementById('writingInput').value = '';
+      document.getElementById('wordCounter').textContent = '0 words';
+      resetAudioState();
+      document.getElementById('feedbackCard').classList.add('hidden');
+    };
+
+    document.getElementById('writingInput').addEventListener('input', (e) => {
+      const words = e.target.value.trim().split(/\s+/).filter(Boolean).length;
+      document.getElementById('wordCounter').textContent = `${words} word${words === 1 ? '' : 's'}`;
+    });
+
+    // =========================================================================
+    // 4. AUDIO RECORDER (MAX 90 SECONDS)
+    // =========================================================================
+    function resetAudioState() {
+      audioBase64Data = null;
+      secondsElapsed = 0;
+      clearInterval(recordingInterval);
+      document.getElementById('timerDisplay').innerHTML = `00:00 <span class="text-sm font-normal text-slate-400">/ 01:30</span>`;
+      document.getElementById('audioPreviewBox').classList.add('hidden');
+      document.getElementById('submitSpeakingBtn').disabled = true;
+      const btn = document.getElementById('recordBtn');
+      btn.classList.remove('recording-pulse', 'bg-slate-800');
+      btn.classList.add('bg-red-600');
+      document.getElementById('recordIcon').textContent = '●';
+      document.getElementById('recordBtnText').textContent = 'Start Recording';
+    }
+
+    window.toggleRecording = async function() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopRecording();
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        audioBase64Data = null;
+        document.getElementById('audioPreviewBox').classList.add('hidden');
+        document.getElementById('submitSpeakingBtn').disabled = true;
+
+        const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        const supportedType = preferredTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
+        mediaRecorder = supportedType ? new MediaRecorder(stream, { mimeType: supportedType }) : new MediaRecorder(stream);
+        audioMimeType = mediaRecorder.mimeType || 'audio/webm';
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) audioChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(track => track.stop());
+          const audioBlob = new Blob(audioChunks, { type: audioMimeType });
+          document.getElementById('audioPlayback').src = URL.createObjectURL(audioBlob);
+          document.getElementById('audioPreviewBox').classList.remove('hidden');
+
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = () => {
+            audioBase64Data = reader.result.split(',')[1];
+            document.getElementById('submitSpeakingBtn').disabled = false;
+          };
+        };
+
+        mediaRecorder.start();
+        secondsElapsed = 0;
+        updateTimerUI();
+
+        const btn = document.getElementById('recordBtn');
+        btn.classList.add('recording-pulse', 'bg-slate-800');
+        btn.classList.remove('bg-red-600');
+        document.getElementById('recordIcon').textContent = '■';
+        document.getElementById('recordBtnText').textContent = 'Stop Recording';
+
+        recordingInterval = setInterval(() => {
+          secondsElapsed++;
+          updateTimerUI();
+          if (secondsElapsed >= MAX_SECONDS) stopRecording();
+        }, 1000);
+
+      } catch (err) {
+        alert("Microphone access denied or unavailable. Please allow microphone permissions in your browser.");
+      }
+    };
+
+    function stopRecording() {
+      clearInterval(recordingInterval);
+      if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+      const btn = document.getElementById('recordBtn');
+      btn.classList.remove('recording-pulse', 'bg-slate-800');
+      btn.classList.add('bg-red-600');
+      document.getElementById('recordIcon').textContent = '●';
+      document.getElementById('recordBtnText').textContent = 'Record Again';
+    }
+
+    function updateTimerUI() {
+      const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+      const secs = String(secondsElapsed % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').innerHTML = `${mins}:${secs} <span class="text-sm font-normal text-slate-400">/ 01:30</span>`;
+    }
+
+    // =========================================================================
+    // 5. AI EVALUATION & FIREBASE STORAGE
+    // =========================================================================
+    window.submitEvaluation = async function() {
+      const textVal = document.getElementById('writingInput').value.trim();
+
+      if (currentSkill === 'writing' && textVal.split(/\s+/).filter(Boolean).length < 15) {
+        alert("Please write at least 15 words so the AI evaluator can give you useful feedback.");
+        return;
+      }
+      if (currentSkill === 'speaking' && !audioBase64Data) {
+        alert("Please record your speaking response before submitting.");
+        return;
+      }
+
+      document.getElementById('writingWorkspace').classList.add('hidden');
+      document.getElementById('speakingWorkspace').classList.add('hidden');
+      document.getElementById('loadingBox').classList.remove('hidden');
+      document.getElementById('feedbackCard').classList.add('hidden');
+
+      try {
+        const requestBody = {
+          skillType: currentSkill,
+          promptTask: `${currentPrompt.title}: ${currentPrompt.instructions}`,
+          studentText: currentSkill === 'writing' ? textVal : null,
+          audioBase64: currentSkill === 'speaking' ? audioBase64Data : null,
+          mimeType: currentSkill === 'speaking' ? audioMimeType : null
+        };
+
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify(requestBody)
+        });
+
+        const data = await response.json();
+        if (data.status !== 'success') throw new Error(data.message || "Error evaluating response.");
+
+        const evalData = data.evaluation;
+        renderFeedbackUI(evalData);
+        await saveResultToFirestore(evalData, textVal);
+
+      } catch (error) {
+        alert("Evaluation error: " + error.message);
+        switchSkill(currentSkill);
+      } finally {
+        document.getElementById('loadingBox').classList.add('hidden');
+      }
+    };
+
+    function renderFeedbackUI(ev) {
+      document.getElementById('resBand').textContent = ev.cefrEstimate;
+      document.getElementById('resScore').textContent = `${ev.overallScore}/100`;
+
+      document.getElementById('critTask').textContent = `${ev.criteria.taskCompletion}/25`;
+      document.getElementById('critGrammar').textContent = `${ev.criteria.grammarAccuracy}/25`;
+      document.getElementById('critVocab').textContent = `${ev.criteria.vocabularyRange}/25`;
+      document.getElementById('critFourthLabel').textContent = currentSkill === 'writing' ? 'Coherence & Mechanics' : 'Fluency & Pronunciation';
+      document.getElementById('critFourth').textContent = `${ev.criteria.coherenceOrFluency}/25`;
+
+      document.getElementById('transcriptLabel').textContent =
+        currentSkill === 'writing' ? 'Suggested Natural A2+ Version' : 'Audio Transcript (What You Said)';
+      document.getElementById('resTranscript').textContent = ev.transcriptOrModel;
+      document.getElementById('resStrengths').textContent = ev.strengths;
+
+      const impList = document.getElementById('resImprovements');
+      impList.innerHTML = '';
+      ev.improvements.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        impList.appendChild(li);
+      });
+
+      document.getElementById('resNextStep').textContent = ev.nextStep;
+      document.getElementById('feedbackCard').classList.remove('hidden');
+    }
+
+    async function saveResultToFirestore(ev, rawText) {
+      const statusEl = document.getElementById('saveStatusText');
+      try {
+        await addDoc(collection(db, "a2_skill_evaluations"), {
+          firstName: studentProfile.firstName,
+          lastName: studentProfile.lastName,
+          fullName: `${studentProfile.firstName} ${studentProfile.lastName}`,
+          email: studentProfile.email,
+          group: studentProfile.group,
+          cefrTarget: "A2",
+          skill: currentSkill,
+          promptId: currentPrompt.id,
+          promptTitle: currentPrompt.title,
+          promptInstructions: currentPrompt.instructions,
+          studentSubmission: currentSkill === 'writing' ? rawText : `[Audio ${secondsElapsed}s] Transcript: ${ev.transcriptOrModel}`,
+          audioDurationSeconds: currentSkill === 'speaking' ? secondsElapsed : null,
+          cefrEstimate: ev.cefrEstimate,
+          overallScore: ev.overallScore,
+          criteriaScores: ev.criteria,
+          feedbackStrengths: ev.strengths,
+          feedbackImprovements: ev.improvements,
+          feedbackNextStep: ev.nextStep,
+          submittedAt: serverTimestamp()
+        });
+        statusEl.textContent = "✓ Saved to class database successfully";
+        statusEl.className = "text-xs text-emerald-300 font-medium";
+      } catch (err) {
+        console.error("Firestore Save Error:", err);
+        statusEl.textContent = "⚠ Evaluated, but could not save to database (check Firestore rules).";
+        statusEl.className = "text-xs text-amber-300 font-medium";
+      }
+    }
+
+    window.resetForNewTask = function() {
+      switchSkill(currentSkill);
+    };
+
+    // =========================================================================
+    // 6. TEACHER DASHBOARD LOGIC (FILTER, REVIEW & CSV EXPORT)
+    // =========================================================================
+    let allSubmissions = [];
+    let filteredSubmissions = [];
+
+    window.openTeacherLogin = function() {
+      document.getElementById('pinErrorMsg').classList.add('hidden');
+      document.getElementById('teacherPinInput').value = '';
+      document.getElementById('teacherLoginModal').classList.remove('hidden');
+    };
+
+    window.closeTeacherLogin = function() {
+      document.getElementById('teacherLoginModal').classList.add('hidden');
+    };
+
+    window.verifyTeacherPin = function() {
+      const entered = document.getElementById('teacherPinInput').value.trim();
+      if (entered === TEACHER_PIN) {
+        closeTeacherLogin();
+        document.getElementById('registrationSection').classList.add('hidden');
+        document.getElementById('practiceSection').classList.add('hidden');
+        document.getElementById('teacherDashboardSection').classList.remove('hidden');
+        fetchDashboardData();
+      } else {
+        document.getElementById('pinErrorMsg').classList.remove('hidden');
+      }
+    };
+
+    window.exitTeacherDashboard = function() {
+      document.getElementById('teacherDashboardSection').classList.add('hidden');
+      if (studentProfile) {
+        document.getElementById('practiceSection').classList.remove('hidden');
+      } else {
+        document.getElementById('registrationSection').classList.remove('hidden');
+      }
+    };
+
+    window.fetchDashboardData = async function() {
+      const tbody = document.getElementById('dashboardTableBody');
+      tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-indigo-600 font-medium">Loading records from Firestore...</td></tr>`;
+
+      try {
+        const q = query(collection(db, "a2_skill_evaluations"), orderBy("submittedAt", "desc"));
+        const snapshot = await getDocs(q);
+        allSubmissions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        applyDashboardFilters();
+      } catch (err) {
+        console.error("Dashboard fetch error:", err);
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-red-600 text-xs">Error loading records: ${err.message}. Check Firestore read rules.</td></tr>`;
+      }
+    };
+
+    window.applyDashboardFilters = function() {
+      const groupFilter = document.getElementById('filterGroup').value;
+      const skillFilter = document.getElementById('filterSkill').value;
+
+      filteredSubmissions = allSubmissions.filter(item => {
+        const matchGroup = (groupFilter === 'ALL') || (item.group === groupFilter);
+        const matchSkill = (skillFilter === 'ALL') || (item.skill === skillFilter);
+        return matchGroup && matchSkill;
+      });
+
+      document.getElementById('kpiCount').textContent = filteredSubmissions.length;
+      if (filteredSubmissions.length > 0) {
+        const avg = Math.round(filteredSubmissions.reduce((acc, cur) => acc + (cur.overallScore || 0), 0) / filteredSubmissions.length);
+        document.getElementById('kpiAverage').textContent = `${avg}%`;
+      } else {
+        document.getElementById('kpiAverage').textContent = `0%`;
+      }
+
+      renderDashboardTable();
+    };
+
+    function renderDashboardTable() {
+      const tbody = document.getElementById('dashboardTableBody');
+      if (filteredSubmissions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No submissions found for this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = '';
+      filteredSubmissions.forEach((item, idx) => {
+        const dateStr = item.submittedAt?.toDate ? item.submittedAt.toDate().toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : 'Recent';
+        const skillPill = item.skill === 'writing'
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700">✍️ Writing</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-700">🎙️ Speaking</span>`;
+
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition";
+        tr.innerHTML = `
+          <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${dateStr}</td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-900 text-xs">${item.fullName || ''}</div>
+            <div class="text-[11px] text-slate-500">${item.email || ''}</div>
+          </td>
+          <td class="py-3 px-4 text-xs font-medium text-slate-700 whitespace-nowrap">${item.group || ''}</td>
+          <td class="py-3 px-4 text-xs">
+            ${skillPill}
+            <span class="block text-[11px] text-slate-500 mt-0.5">${item.promptId}: ${item.promptTitle}</span>
+          </td>
+          <td class="py-3 px-4 text-xs font-bold text-indigo-700">${item.cefrEstimate || 'A2'}</td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${item.overallScore >= 70 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${item.overallScore ?? 0}/100
+            </span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="openDetailModal(${idx})" type="button"
+              class="text-xs font-semibold text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg cursor-pointer">
+              View Feedback
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.openDetailModal = function(index) {
+      const item = filteredSubmissions[index];
+      if (!item) return;
+
+      document.getElementById('modalSkillBadge').textContent = `${item.skill.toUpperCase()} • ${item.promptId} (${item.cefrEstimate})`;
+      document.getElementById('modalStudentName').textContent = item.fullName;
+      document.getElementById('modalStudentMeta').textContent = `${item.group} • ${item.email}`;
+
+      document.getElementById('mTotal').textContent = `${item.overallScore}/100`;
+      document.getElementById('mTask').textContent = `${item.criteriaScores?.taskCompletion ?? '-'}/25`;
+      document.getElementById('mGrammar').textContent = `${item.criteriaScores?.grammarAccuracy ?? '-'}/25`;
+      document.getElementById('mVocab').textContent = `${item.criteriaScores?.vocabularyRange ?? '-'}/25`;
+      document.getElementById('mFourth').textContent = `${item.criteriaScores?.coherenceOrFluency ?? '-'}/25`;
+
+      document.getElementById('mPrompt').textContent = `${item.promptTitle}: ${item.promptInstructions}`;
+      document.getElementById('mSubmission').textContent = item.studentSubmission || '';
+      document.getElementById('mStrengths').textContent = item.feedbackStrengths || '';
+
+      const ul = document.getElementById('mImprovements');
+      ul.innerHTML = '';
+      (item.feedbackImprovements || []).forEach(imp => {
+        const li = document.createElement('li');
+        li.textContent = imp;
+        ul.appendChild(li);
+      });
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    };
+
+    window.closeDetailModal = function() {
+      document.getElementById('detailModal').classList.add('hidden');
+    };
+
+    // Export Filtered Records to Excel-compatible CSV (with UTF-8 BOM for accents)
+    window.exportToCSV = function() {
+      if (filteredSubmissions.length === 0) {
+        alert("There are no records to export.");
+        return;
+      }
+
+      const headers = [
+        "Date",
+        "First Name",
+        "Last Name",
+        "Institutional Email",
+        "Group",
+        "Skill",
+        "Prompt ID",
+        "Prompt Title",
+        "Estimated CEFR",
+        "Overall Score (100)",
+        "Task Completion (25)",
+        "Grammar (25)",
+        "Vocabulary (25)",
+        "Coherence/Fluency (25)",
+        "Student Response / Transcript",
+        "Strengths",
+        "Improvements"
+      ];
+
+      const escapeCSV = (val) => {
+        if (val === null || val === undefined) return '""';
+        const str = String(val).replace(/"/g, '""').replace(/\r?\n|\r/g, ' ');
+        return `"${str}"`;
+      };
+
+      const rows = filteredSubmissions.map(item => {
+        const dateStr = item.submittedAt?.toDate ? item.submittedAt.toDate().toISOString().slice(0, 16).replace('T', ' ') : '';
+        return [
+          escapeCSV(dateStr),
+          escapeCSV(item.firstName),
+          escapeCSV(item.lastName),
+          escapeCSV(item.email),
+          escapeCSV(item.group),
+          escapeCSV(item.skill),
+          escapeCSV(item.promptId),
+          escapeCSV(item.promptTitle),
+          escapeCSV(item.cefrEstimate),
+          escapeCSV(item.overallScore),
+          escapeCSV(item.criteriaScores?.taskCompletion),
+          escapeCSV(item.criteriaScores?.grammarAccuracy),
+          escapeCSV(item.criteriaScores?.vocabularyRange),
+          escapeCSV(item.criteriaScores?.coherenceOrFluency),
+          escapeCSV(item.studentSubmission),
+          escapeCSV(item.feedbackStrengths),
+          escapeCSV((item.feedbackImprovements || []).join(" | "))
+        ].join(",");
+      });
+
+      const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const groupLabel = document.getElementById('filterGroup').value.replace(/\s+/g, '_');
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `CEFR_A2_Evaluations_${groupLabel}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+  </script>
+</body>
+</html>
